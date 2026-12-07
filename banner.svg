@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" font-family="-apple-system, Segoe UI, Inter, Roboto, sans-serif">
+  <rect width="1200" height="420" rx="24" fill="#0f0f10"/>
+  <text x="60" y="92" font-size="56" font-weight="700" fill="#ececec" letter-spacing="-1">Reel<tspan fill="#e8b04b">mind</tspan></text>
+  <text x="60" y="134" font-size="22" fill="#9a9aa2">Turn saved reels into methods you actually use.</text>
+
+  <rect x="60" y="180" width="470" height="190" rx="16" fill="#18181b" stroke="#2a2a2e"/>
+  <text x="84" y="216" font-size="14" fill="#9a9aa2" letter-spacing="2">BEFORE · SUMMARY</text>
+  <text x="84" y="258" font-size="20" fill="#c9c9cf">"The creator talks about</text>
+  <text x="84" y="286" font-size="20" fill="#c9c9cf">focus and why your phone</text>
+  <text x="84" y="314" font-size="20" fill="#c9c9cf">is distracting."</text>
+  <text x="84" y="350" font-size="15" fill="#6d6d74">Saved. Never used.</text>
+
+  <path d="M560 275 h70" stroke="#e8b04b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M618 262 l14 13 -14 13" fill="none" stroke="#e8b04b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="660" y="180" width="480" height="190" rx="16" fill="#18181b" stroke="#e8b04b"/>
+  <text x="684" y="216" font-size="14" fill="#e8b04b" letter-spacing="2">AFTER · METHOD</text>
+  <text x="684" y="252" font-size="17" fill="#ececec"><tspan font-weight="700">Principle</tspan> Out of sight removes the decision</text>
+  <text x="684" y="282" font-size="17" fill="#ececec"><tspan font-weight="700">Protocol</tspan> 1. Phone to another room</text>
+  <text x="684" y="306" font-size="17" fill="#ececec">2. 25-min timer  3. Check only after</text>
+  <text x="684" y="336" font-size="17" fill="#ececec"><tspan font-weight="700">Trigger</tspan> Sitting down to study · 1 min</text>
+  <text x="684" y="358" font-size="14" fill="#6bcf8f">Falsifiable ✓</text>
+</svg>

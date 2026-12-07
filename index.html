@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reelmind · Prompt Builder</title>
+<meta name="description" content="Turn the text of saved reels into a ready-to-paste Reelmind prompt. Runs entirely in your browser.">
+<style>
+  :root {
+    --bg: #0f0f10; --panel: #18181b; --line: #2a2a2e; --text: #ececec;
+    --muted: #9a9aa2; --accent: #e8b04b; --accent-ink: #1a1405; --warn: #f0a04b; --bad: #ef6b6b; --ok: #6bcf8f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+  header h1 { font-size: 40px; letter-spacing: -0.02em; margin: 0 0 6px; }
+  header h1 span { color: var(--accent); }
+  header p { color: var(--muted); margin: 0 0 8px; max-width: 640px; }
+  .pill { display: inline-block; font-size: 12px; color: var(--ok); border: 1px solid #2f5a3f;
+    border-radius: 999px; padding: 3px 10px; margin-top: 8px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 28px 0; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 14px; color: var(--muted); }
+  .step b { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .card-head h2 { font-size: 16px; margin: 0; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  label .count { float: right; font-variant-numeric: tabular-nums; }
+  input, textarea, select { width: 100%; background: #111113; color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hint { font-size: 13px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; display: none; }
+  .hint.warn { display: block; background: #2b2113; color: var(--warn); }
+  .hint.bad { display: block; background: #2d1616; color: var(--bad); }
+  button { font: inherit; font-size: 15px; border-radius: 10px; padding: 10px 16px; cursor: pointer;
+    border: 1px solid var(--line); background: #222226; color: var(--text); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.link { background: none; border: none; color: var(--muted); padding: 4px; font-size: 13px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
+  #output { min-height: 260px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .status { color: var(--ok); font-size: 14px; min-height: 20px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+  footer a { color: var(--accent); }
+  @media (max-width: 640px) { .steps, .row { grid-template-columns: 1fr; } header h1 { font-size: 32px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Reel<span>mind</span></h1>
+    <p>Turn the reels you save into methods you will actually use. Paste the text of one or more videos, and get a ready-to-use prompt for Claude or any other AI chat.</p>
+    <span class="pill">Runs 100% in your browser · nothing is uploaded</span>
+  </header>
+
+  <div class="steps">
+    <div class="step"><b>1. Paste</b>Caption, transcript or on-screen text of each video.</div>
+    <div class="step"><b>2. Build</b>Reelmind wraps it in the extraction method and quality tests.</div>
+    <div class="step"><b>3. Use</b>Copy the prompt into your AI chat and get methods, not summaries.</div>
+  </div>
+
+  <div id="videos"></div>
+
+  <div class="actions">
+    <button id="add" type="button">+ Add another video</button>
+    <button id="example" type="button">Load invented example</button>
+  </div>
+
+  <div class="card">
+    <label for="goals">Your goals (optional, used for the cross-analysis)</label>
+    <input id="goals" placeholder="e.g. get fit, start a business, learn faster">
+  </div>
+
+  <div class="actions">
+    <button id="build" class="primary" type="button">Build prompt</button>
+    <button id="copy" type="button" disabled>Copy prompt</button>
+    <button id="reset" type="button" class="link">Clear everything</button>
+  </div>
+  <div class="status" id="status" role="status"></div>
+  <textarea id="output" readonly placeholder="Your prompt will appear here."></textarea>
+
+  <footer>
+    Open source under the MIT license. Do not paste passwords, private messages or other people's personal data.
+    Reelmind does not download videos; it works on text you provide yourself.
+  </footer>
+</div>
+
+<template id="video-tpl">
+  <div class="card video">
+    <div class="card-head"><h2>Video <span class="num"></span></h2><button type="button" class="link remove">Remove</button></div>
+    <div class="row">
+      <div><label>Creator / title (optional)</label><input class="f-title" placeholder="e.g. focus tips video"></div>
+      <div><label>Engagement (optional)</label>
+        <select class="f-eng"><option value="">unknown</option><option>low</option><option>medium</option><option>high</option><option>very high (viral)</option></select>
+      </div>
+    </div>
+    <label>Caption <span class="count c-caption">0</span></label>
+    <textarea class="f-caption" placeholder="Paste the caption text"></textarea>
+    <label>Transcript <span class="count c-transcript">0</span></label>
+    <textarea class="f-transcript" placeholder="What is said in the video"></textarea>
+    <label>On-screen text <span class="count c-ocr">0</span></label>
+    <textarea class="f-ocr" placeholder="Text shown in the video (typed out or from screenshots)"></textarea>
+    <div class="hint"></div>
+  </div>
+</template>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "reelmind-draft-v1";
+  var videosEl = document.getElementById("videos");
+  var tpl = document.getElementById("video-tpl");
+  var output = document.getElementById("output");
+  var statusEl = document.getElementById("status");
+  var copyBtn = document.getElementById("copy");
+  var goalsEl = document.getElementById("goals");
+
+  var METHOD = [
+    "You are applying the Reelmind method. Goal: extract applicable methods from short videos, not summaries.",
+    "",
+    "For EACH video, output:",
+    "- Principle: the core mechanism in one sentence. Why does it work?",
+    "- Protocol: numbered steps, concrete enough to execute.",
+    "- Trigger: the situation in which to apply it (a situation, not a clock time).",
+    "- Area: BODY, MONEY, BUSINESS, LEARNING, DAILY LIFE, RELATIONSHIPS, TRAVEL or BUILD.",
+    "- Effort: minutes until the first application.",
+    "- Source: caption, transcript or on-screen text, plus engagement if given.",
+    "If a video contains no protocol, say so openly. Never invent one.",
+    "",
+    "Apply four quality tests:",
+    "1. Falsifiability: can one check whether it worked? If not, label it as motivation, not method.",
+    "2. Tool or encouragement: is there an instruction one can carry out tomorrow?",
+    "3. Reach is not quality: check viral videos more strictly, not more kindly.",
+    "4. Mark uncertainty: show contradictions and missing details (doses, sources, context) in a table with a confidence level instead of smoothing them over.",
+    "",
+    "Safety: never turn supplement, medication or health claims into recommendations; label them as keywords without dose or source. For breath holds, fasting, cold exposure or intense exertion, add a safety warning if the video has none.",
+    "",
+    "Output order: methods first, sorted by applicability; encouragement last and clearly labelled. Be direct, no filler."
+  ].join("\n");
+
+  var CROSS = [
+    "",
+    "Because there are several videos, add a cross-analysis:",
+    "- Consensus: what do independent sources agree on?",
+    "- Contradiction: where do they disagree? Recommend the falsifiable variant as the working model.",
+    "- Distribution: how do the videos spread over the areas, compared with the stated goals?",
+    "- Repetition: what themes recur without a concrete method? Phrase this as an observation about the collection, never as a judgement of the person."
+  ].join("\n");
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(collect())); } catch (e) {}
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; }
+  }
+
+  function addVideo(data) {
+    var node = tpl.content.firstElementChild.cloneNode(true);
+    data = data || {};
+    node.querySelector(".f-title").value = data.title || "";
+    node.querySelector(".f-eng").value = data.eng || "";
+    node.querySelector(".f-caption").value = data.caption || "";
+    node.querySelector(".f-transcript").value = data.transcript || "";
+    node.querySelector(".f-ocr").value = data.ocr || "";
+    node.querySelector(".remove").addEventListener("click", function () {
+      node.remove(); renumber(); save();
+    });
+    node.addEventListener("input", function () { update(node); save(); });
+    videosEl.appendChild(node);
+    update(node); renumber();
+  }
+
+  function renumber() {
+    var cards = videosEl.querySelectorAll(".video");
+    cards.forEach(function (c, i) {
+      c.querySelector(".num").textContent = i + 1;
+      c.querySelector(".remove").style.visibility = cards.length > 1 ? "visible" : "hidden";
+    });
+  }
+
+  var SENSITIVE = [
+    [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, "an e-mail address"],
+    [new RegExp(["st" + "kn=", "session" + "id", "csrf" + "token"].join("|"), "i"), "a link token or session data"],
+    [/(\+?\d[\d \-\/]{8,}\d)/, "what looks like a phone number"],
+    [/(sk-|ghp_|AIza)[A-Za-z0-9_-]{12,}/, "what looks like an API key"]
+  ];
+
+  function update(node) {
+    var cap = node.querySelector(".f-caption").value;
+    var tra = node.querySelector(".f-transcript").value;
+    var ocr = node.querySelector(".f-ocr").value;
+    node.querySelector(".c-caption").textContent = cap.length;
+    node.querySelector(".c-transcript").textContent = tra.length;
+    node.querySelector(".c-ocr").textContent = ocr.length;
+    var hint = node.querySelector(".hint");
+    var all = cap + "\n" + tra + "\n" + ocr;
+    var found = SENSITIVE.filter(function (s) { return s[0].test(all); }).map(function (s) { return s[1]; });
+    if (found.length) {
+      hint.className = "hint bad";
+      hint.textContent = "This text contains " + found.join(" and ") + ". Remove it before you share the prompt.";
+    } else if (all.trim().length > 0 && cap.length < 200 && tra.length < 900 && ocr.length < 50) {
+      hint.className = "hint warn";
+      hint.textContent = "Very little text. Add the transcript or on-screen text, or the result will be thin.";
+    } else {
+      hint.className = "hint"; hint.textContent = "";
+    }
+  }
+
+  function collect() {
+    var list = [];
+    videosEl.querySelectorAll(".video").forEach(function (n) {
+      list.push({
+        title: n.querySelector(".f-title").value.trim(),
+        eng: n.querySelector(".f-eng").value,
+        caption: n.querySelector(".f-caption").value.trim(),
+        transcript: n.querySelector(".f-transcript").value.trim(),
+        ocr: n.querySelector(".f-ocr").value.trim()
+      });
+    });
+    return { videos: list, goals: goalsEl.value.trim() };
+  }
+
+  function build() {
+    var data = collect();
+    var vids = data.videos.filter(function (v) { return v.caption || v.transcript || v.ocr; });
+    if (!vids.length) {
+      statusEl.style.color = "var(--warn)";
+      statusEl.textContent = "Paste the text of at least one video first.";
+      return;
+    }
+    var parts = [METHOD];
+    if (vids.length > 1) parts.push(CROSS);
+    if (data.goals) parts.push("", "Stated goals of the user: " + data.goals);
+    parts.push("", "=== VIDEOS ===");
+    vids.forEach(function (v, i) {
+      parts.push("", "--- Video " + (i + 1) + (v.title ? ": " + v.title : "") + " ---");
+      if (v.eng) parts.push("Engagement: " + v.eng);
+      parts.push("Caption: " + (v.caption || "(none)"));
+      parts.push("Transcript: " + (v.transcript || "(none)"));
+      parts.push("On-screen text: " + (v.ocr || "(none)"));
+    });
+    output.value = parts.join("\n");
+    copyBtn.disabled = false;
+    statusEl.style.color = "var(--ok)";
+    statusEl.textContent = "Prompt ready for " + vids.length + " video" + (vids.length > 1 ? "s, including cross-analysis." : ".");
+  }
+
+  function copy() {
+    var done = function () { statusEl.style.color = "var(--ok)"; statusEl.textContent = "Copied. Paste it into your AI chat."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(output.value).then(done, function () { output.select(); document.execCommand("copy"); done(); });
+    } else { output.select(); document.execCommand("copy"); done(); }
+  }
+
+  var EXAMPLE = {
+    goals: "focus better while studying, start saving money",
+    videos: [
+      { title: "Invented: phone in another room", eng: "very high (viral)",
+        caption: "This one habit doubled my focus. Save this for later.",
+        transcript: "Before you start studying, take your phone and put it in a different room. Not face down on the desk, a different room. Set a timer for twenty-five minutes and only check the phone when it rings.",
+        ocr: "PHONE OUT OF THE ROOM / 25 MIN TIMER" },
+      { title: "Invented: pay yourself first", eng: "medium",
+        caption: "Stop saving what is left over. Move money first, then spend the rest. Automate it on payday.",
+        transcript: "", ocr: "" }
+    ]
+  };
+
+  document.getElementById("add").addEventListener("click", function () { addVideo(); save(); });
+  document.getElementById("build").addEventListener("click", build);
+  copyBtn.addEventListener("click", copy);
+  goalsEl.addEventListener("input", save);
+  document.getElementById("example").addEventListener("click", function () {
+    videosEl.innerHTML = ""; EXAMPLE.videos.forEach(addVideo); goalsEl.value = EXAMPLE.goals; save(); build();
+  });
+  document.getElementById("reset").addEventListener("click", function () {
+    videosEl.innerHTML = ""; goalsEl.value = ""; output.value = ""; copyBtn.disabled = true;
+    statusEl.textContent = ""; addVideo();
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  });
+
+  var draft = load();
+  if (draft && draft.videos && draft.videos.length) {
+    draft.videos.forEach(addVideo); goalsEl.value = draft.goals || "";
+  } else { addVideo(); }
+})();
+</script>
+</body>
+</html>
